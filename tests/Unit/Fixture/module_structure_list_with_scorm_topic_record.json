@@ -1,0 +1,30 @@
+[
+  {
+    "ActivityId": "https://ids.brightspace.com/activities/contenttopic/petersonstest-79663",
+    "IsExempt": false,
+    "DueDate": null,
+    "Description": {
+      "Text": "",
+      "Html": ""
+    },
+    "ParentModuleId": 40388,
+    "OpenAsExternalResource": false,
+    "TopicType": 11,
+    "Url": "d2l:brightspace:content:us-east-1:396c7ae3-8ec5-463b-933a-71d3fb1b5790:scorm:89bee4a8-b21e-4c58-94d6-ea9168d60fb0/latest",
+    "StartDate": null,
+    "EndDate": null,
+    "IsHidden": false,
+    "IsLocked": false,
+    "IsBroken": false,
+    "ActivityType": 24,
+    "ToolId": null,
+    "ToolItemId": null,
+    "GradeItemId": null,
+    "AssociatedGradeItemIds": [],
+    "Id": 40389,
+    "Title": "Dean Vaughns Medical Terminology by Body System_Internal_Test_AICC_Package (1).zip",
+    "ShortTitle": "",
+    "Type": 1,
+    "LastModifiedDate": "2023-01-26T18:24:41.050Z"
+  }
+]
