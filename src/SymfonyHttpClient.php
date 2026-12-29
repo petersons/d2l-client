@@ -10,6 +10,7 @@ use Petersons\D2L\Contracts\ClientInterface;
 use Petersons\D2L\DTO\BrightspaceDataSet\BrightspaceDataSetReportInfo;
 use Petersons\D2L\DTO\BrightspaceDataSet\DataSetReportInfo;
 use Petersons\D2L\DTO\BrightspaceDataSet\PagedBrightspaceDataSetReportInfo;
+use Petersons\D2L\DTO\ContentCompletions\ContentTopicCompletion;
 use Petersons\D2L\DTO\ContentCompletions\ContentTopicCompletionUpdate;
 use Petersons\D2L\DTO\ContentObject\Module;
 use Petersons\D2L\DTO\ContentObject\Structure;
@@ -77,6 +78,7 @@ use Petersons\D2L\DTO\User\User;
 use Petersons\D2L\DTO\User\UserAttribute;
 use Petersons\D2L\DTO\User\UserAttributes;
 use Petersons\D2L\DTO\User\UserData;
+use Petersons\D2L\Enum\ContentCompletions\CompletionType;
 use Petersons\D2L\Enum\ContentObject\ActivityType;
 use Petersons\D2L\Enum\ContentObject\TopicType;
 use Petersons\D2L\Enum\ContentObject\Type;
@@ -1136,6 +1138,36 @@ final class SymfonyHttpClient implements ClientInterface
         } catch (ExceptionInterface $exception) {
             throw ApiException::fromSymfonyHttpException($exception);
         }
+    }
+
+    public function getContentTopicCompletion(int $orgUnitId, int $topicId, int $userId): ContentTopicCompletion
+    {
+        $method = 'GET';
+        $path = sprintf('/d2l/api/le/%s/%d/content/topics/%d/completions/users/%d', $this->apiLeVersion, $orgUnitId, $topicId, $userId);
+
+        $response = $this->httpClient->request(
+            $method,
+            $path,
+            [
+                'query' => $this->authenticatedUriFactory->getQueryParametersAsArray($method, $path),
+            ],
+        );
+
+        try {
+            $body = $response->getContent();
+        } catch (ExceptionInterface $exception) {
+            throw ApiException::fromSymfonyHttpException($exception);
+        }
+
+        $decodedResponse = json_decode($body, true);
+
+        return new ContentTopicCompletion(
+            $decodedResponse['UserId'],
+            $decodedResponse['OrgUnitId'],
+            $decodedResponse['TopicId'],
+            CompletionType::from($decodedResponse['CompletionType']),
+            null !== $decodedResponse['CompletionDate'] ? CarbonImmutable::createFromFormat(ClientInterface::D2L_DATETIME_FORMAT, $decodedResponse['CompletionDate']) : null,
+        );
     }
 
     public function getSectionsForOrganizationUnit(int $orgUnitId): Collection
