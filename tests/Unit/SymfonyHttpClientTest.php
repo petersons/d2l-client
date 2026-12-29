@@ -24,6 +24,7 @@ use Petersons\D2L\DTO\Quiz\MultipleChoiceAnswers;
 use Petersons\D2L\DTO\Quiz\QuizSpecialAccessAttemptsAllowed;
 use Petersons\D2L\DTO\Quiz\QuizSpecialAccessRule;
 use Petersons\D2L\DTO\Quiz\QuizSpecialAccessSubmissionTimeLimit;
+use Petersons\D2L\DTO\Quiz\QuizSpecialAccessUserRule;
 use Petersons\D2L\DTO\Quiz\ShortAnswers;
 use Petersons\D2L\DTO\Quiz\TrueFalse;
 use Petersons\D2L\DTO\RichTextInput;
@@ -4011,6 +4012,106 @@ final class SymfonyHttpClientTest extends TestCase
         $this->assertNull($quizSpecialAccessRule->dueDate);
         $this->assertNull($quizSpecialAccessRule->submissionTimeLimit);
         $this->assertNull($quizSpecialAccessRule->attemptsAllowed);
+    }
+
+    public function testGetQuizSpecialAccessRules(): void
+    {
+        $this->freezeTime();
+
+        $quizSpecialAccessRulesResponse = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'quiz_special_access_rules_list.json');
+        $callback = function (string $method, string $url, array $options) use ($quizSpecialAccessRulesResponse): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/quizzes/11737/specialaccess/?x_a=baz&x_b=foo&x_c=avhjNeSiIFod_dN-qeIWWPvQNMdJWuKiGG-cB-q01XQ&x_d=m-n4cxti9RqfE5TbJUEjNdy8qZ14tatQ3d-Wq0ldVII&x_t=1615390200' === $url) {
+                return new MockResponse($quizSpecialAccessRulesResponse);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $quizSpecialAccessUserRules = $client->getQuizSpecialAccessRules(501373, 11737);
+
+        $this->assertSame(1, $mockClient->getRequestsCount());
+        $this->assertCount(3, $quizSpecialAccessUserRules);
+
+        $this->assertInstanceOf(QuizSpecialAccessUserRule::class, $quizSpecialAccessUserRules[0]);
+        $this->assertSame(8643, $quizSpecialAccessUserRules[0]->userId);
+        $this->assertNull($quizSpecialAccessUserRules[0]->specialAccess->startDate);
+        $this->assertNull($quizSpecialAccessUserRules[0]->specialAccess->endDate);
+        $this->assertNull($quizSpecialAccessUserRules[0]->specialAccess->dueDate);
+        $this->assertFalse($quizSpecialAccessUserRules[0]->specialAccess->submissionTimeLimit?->isEnforced);
+        $this->assertSame(0, $quizSpecialAccessUserRules[0]->specialAccess->submissionTimeLimit?->timeLimitValue);
+        $this->assertNull($quizSpecialAccessUserRules[0]->specialAccess->attemptsAllowed);
+
+        $this->assertInstanceOf(QuizSpecialAccessUserRule::class, $quizSpecialAccessUserRules[1]);
+        $this->assertSame(8645, $quizSpecialAccessUserRules[1]->userId);
+        $this->assertNull($quizSpecialAccessUserRules[1]->specialAccess->startDate);
+        $this->assertSame('2027-01-31T23:59:00.000Z', $quizSpecialAccessUserRules[1]->specialAccess->endDate?->format(ClientInterface::D2L_DATETIME_FORMAT));
+        $this->assertNull($quizSpecialAccessUserRules[1]->specialAccess->dueDate);
+        $this->assertNull($quizSpecialAccessUserRules[1]->specialAccess->submissionTimeLimit);
+        $this->assertTrue($quizSpecialAccessUserRules[1]->specialAccess->attemptsAllowed?->isUnlimited);
+        $this->assertNull($quizSpecialAccessUserRules[1]->specialAccess->attemptsAllowed?->numberOfAttemptsAllowed);
+
+        $this->assertInstanceOf(QuizSpecialAccessUserRule::class, $quizSpecialAccessUserRules[2]);
+        $this->assertSame(9764, $quizSpecialAccessUserRules[2]->userId);
+        $this->assertSame('2027-01-04T14:00:00.000Z', $quizSpecialAccessUserRules[2]->specialAccess->startDate?->format(ClientInterface::D2L_DATETIME_FORMAT));
+        $this->assertSame('2027-02-28T23:59:00.000Z', $quizSpecialAccessUserRules[2]->specialAccess->endDate?->format(ClientInterface::D2L_DATETIME_FORMAT));
+        $this->assertSame('2027-02-14T23:59:00.000Z', $quizSpecialAccessUserRules[2]->specialAccess->dueDate?->format(ClientInterface::D2L_DATETIME_FORMAT));
+        $this->assertTrue($quizSpecialAccessUserRules[2]->specialAccess->submissionTimeLimit?->isEnforced);
+        $this->assertSame(45, $quizSpecialAccessUserRules[2]->specialAccess->submissionTimeLimit?->timeLimitValue);
+        $this->assertFalse($quizSpecialAccessUserRules[2]->specialAccess->attemptsAllowed?->isUnlimited);
+        $this->assertSame(3, $quizSpecialAccessUserRules[2]->specialAccess->attemptsAllowed?->numberOfAttemptsAllowed);
+    }
+
+    public function testGetQuizSpecialAccessRulesForAQuizWithoutRules(): void
+    {
+        $this->freezeTime();
+
+        $quizSpecialAccessRulesResponse = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'quiz_special_access_rules_empty_list.json');
+        $callback = function (string $method, string $url, array $options) use ($quizSpecialAccessRulesResponse): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/quizzes/11737/specialaccess/?x_a=baz&x_b=foo&x_c=avhjNeSiIFod_dN-qeIWWPvQNMdJWuKiGG-cB-q01XQ&x_d=m-n4cxti9RqfE5TbJUEjNdy8qZ14tatQ3d-Wq0ldVII&x_t=1615390200' === $url) {
+                return new MockResponse($quizSpecialAccessRulesResponse);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $quizSpecialAccessUserRules = $client->getQuizSpecialAccessRules(501373, 11737);
+
+        $this->assertSame(1, $mockClient->getRequestsCount());
+        $this->assertCount(0, $quizSpecialAccessUserRules);
+    }
+
+    public function testGetQuizSpecialAccessRulesWhenD2LReturnsNotFoundResponse(): void
+    {
+        $this->freezeTime();
+
+        $callback = function (string $method, string $url, array $options): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/quizzes/99999999/specialaccess/?x_a=baz&x_b=foo&x_c=bCy0j4ECSgS0nWvR0JH3T3ab37oMZXAZVVN9gP_Wkeg&x_d=8_HsEHsJFgA_UYrUlTS5XvvoSgARLnuD3OfaH1dd4F0&x_t=1615390200' === $url) {
+                return new MockResponse('{"Errors":[{"Message":"Resource Not Found"}]}', ['http_code' => 404]);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $this->expectExceptionObject(
+            new ApiException(
+                'HTTP 404 returned for "https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/quizzes/99999999/specialaccess/?x_a=baz&x_b=foo&x_c=bCy0j4ECSgS0nWvR0JH3T3ab37oMZXAZVVN9gP_Wkeg&x_d=8_HsEHsJFgA_UYrUlTS5XvvoSgARLnuD3OfaH1dd4F0&x_t=1615390200".',
+                404,
+            ),
+        );
+
+        $client->getQuizSpecialAccessRules(501373, 99999999);
     }
 
     public function testUpdatingQuizSpecialAccessRule(): void

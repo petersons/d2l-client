@@ -32,6 +32,7 @@ use Petersons\D2L\DTO\Quiz\QuizListPage;
 use Petersons\D2L\DTO\Quiz\QuizQuestion;
 use Petersons\D2L\DTO\Quiz\QuizQuestionListPage;
 use Petersons\D2L\DTO\Quiz\QuizSpecialAccessRule;
+use Petersons\D2L\DTO\Quiz\QuizSpecialAccessUserRule;
 use Petersons\D2L\DTO\Section\Section;
 use Petersons\D2L\DTO\User\CreateUser;
 use Petersons\D2L\DTO\User\UpdateUser;
@@ -290,6 +291,14 @@ interface ClientInterface
      * @throws ApiException
      */
     public function getQuizSpecialAccessRule(int $orgUnitId, int $quizId, int $userId): QuizSpecialAccessRule;
+
+    /**
+     * Retrieve every user's special access rule for a quiz, following D2L's paging to the last page.
+     * @link https://docs.valence.desire2learn.com/res/quiz.html#get--d2l-api-le-(version)-(orgUnitId)-quizzes-(quizId)-specialaccess-
+     * @throws ApiException
+     * @return Collection<QuizSpecialAccessUserRule>
+     */
+    public function getQuizSpecialAccessRules(int $orgUnitId, int $quizId): Collection;
 
     /**
      * Create or update a user's special access rule for a quiz.
