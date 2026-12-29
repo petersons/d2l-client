@@ -1206,6 +1206,33 @@ final class SymfonyHttpClient implements ClientInterface
         }
     }
 
+    public function getCourseFile(int $orgUnitId, string $path): string
+    {
+        $method = 'GET';
+        $requestPath = sprintf(
+            '/d2l/api/lp/%s/%d/managefiles/file',
+            $this->apiLpVersion,
+            $orgUnitId,
+        );
+
+        $query = $this->authenticatedUriFactory->getQueryParametersAsArray($method, $requestPath);
+        $query['path'] = $path;
+
+        $response = $this->httpClient->request(
+            $method,
+            $requestPath,
+            [
+                'query' => $query,
+            ],
+        );
+
+        try {
+            return $response->getContent();
+        } catch (ExceptionInterface $exception) {
+            throw ApiException::fromSymfonyHttpException($exception);
+        }
+    }
+
     public function getQuizSpecialAccessRule(int $orgUnitId, int $quizId, int $userId): QuizSpecialAccessRule
     {
         $method = 'GET';
