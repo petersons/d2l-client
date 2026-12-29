@@ -286,6 +286,14 @@ interface ClientInterface
     public function getCourseImage(int $orgUnitId, int|null $widthInPixels = null, int|null $heightInPixels = null): string;
 
     /**
+     * Retrieve the contents of a file in an org unit's content space.
+     * @link https://docs.valence.desire2learn.com/res/course.html#get--d2l-api-lp-(version)-(orgUnitId)-managefiles-file
+     * @param  string       $path path to the file relative to the org unit's root path, with or without a leading slash, e.g. /topic1/topic1.html
+     * @throws ApiException
+     */
+    public function getCourseFile(int $orgUnitId, string $path): string;
+
+    /**
      * Retrieve a user's special access rule for a quiz.
      * @link https://docs.valence.desire2learn.com/res/quiz.html#get--d2l-api-le-(version)-(orgUnitId)-quizzes-(quizId)-specialaccess-(userId)
      * @throws ApiException

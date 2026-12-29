@@ -3952,6 +3952,54 @@ final class SymfonyHttpClientTest extends TestCase
         $this->assertSame($imageContent, $image);
     }
 
+    public function testGetCourseFile(): void
+    {
+        $this->freezeTime();
+
+        $fileContent = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'course_file.png');
+        $callback = function (string $method, string $url, array $options) use ($fileContent): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/lp/1.30/501373/managefiles/file?x_a=baz&x_b=foo&x_c=_UJH6bpNsOjHFEYzH9HObNp9YYGaJAmO9MSmFi7VXEU&x_d=TAvDqdUP6vR37VooqtTwJ3I0sECYcpxf2MuT8WjpXuQ&x_t=1615390200&path=PastedImage_6jv4awkjtx5ecb80l3twtaj57zwd5cu0002.png' === $url) {
+                return new MockResponse($fileContent);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $file = $client->getCourseFile(501373, 'PastedImage_6jv4awkjtx5ecb80l3twtaj57zwd5cu0002.png');
+
+        $this->assertSame($fileContent, $file);
+    }
+
+    public function testGetCourseFileWhenD2LReturnsNotFoundResponse(): void
+    {
+        $this->freezeTime();
+
+        $callback = function (string $method, string $url, array $options): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/lp/1.30/501373/managefiles/file?x_a=baz&x_b=foo&x_c=_UJH6bpNsOjHFEYzH9HObNp9YYGaJAmO9MSmFi7VXEU&x_d=TAvDqdUP6vR37VooqtTwJ3I0sECYcpxf2MuT8WjpXuQ&x_t=1615390200&path=images/4-7-13.PNG' === $url) {
+                return new MockResponse('{"Errors":[{"Message":"Resource Not Found"}]}', ['http_code' => 404]);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $this->expectExceptionObject(
+            new ApiException(
+                'HTTP 404 returned for "https://petersonstest.brightspace.com/d2l/api/lp/1.30/501373/managefiles/file?x_a=baz&x_b=foo&x_c=_UJH6bpNsOjHFEYzH9HObNp9YYGaJAmO9MSmFi7VXEU&x_d=TAvDqdUP6vR37VooqtTwJ3I0sECYcpxf2MuT8WjpXuQ&x_t=1615390200&path=images/4-7-13.PNG".',
+                404,
+            ),
+        );
+
+        $client->getCourseFile(501373, 'images/4-7-13.PNG');
+    }
+
     public function testGetQuizSpecialAccessRule(): void
     {
         $this->freezeTime();
