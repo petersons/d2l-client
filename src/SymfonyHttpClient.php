@@ -62,6 +62,7 @@ use Petersons\D2L\DTO\Quiz\QuizQuestionType;
 use Petersons\D2L\DTO\Quiz\QuizSpecialAccessAttemptsAllowed;
 use Petersons\D2L\DTO\Quiz\QuizSpecialAccessRule;
 use Petersons\D2L\DTO\Quiz\QuizSpecialAccessSubmissionTimeLimit;
+use Petersons\D2L\DTO\Quiz\QuizSpecialAccessUserRule;
 use Petersons\D2L\DTO\Quiz\RestrictIPAddressRange;
 use Petersons\D2L\DTO\Quiz\ShortAnswerBlank;
 use Petersons\D2L\DTO\Quiz\ShortAnswerBlankAnswer;
@@ -1226,31 +1227,67 @@ final class SymfonyHttpClient implements ClientInterface
 
         $decodedResponse = json_decode($body, true);
 
-        $submissionTimeLimit = null;
+        return $this->getQuizSpecialAccessRuleDtoFromArray($decodedResponse);
+    }
 
-        if (isset($decodedResponse['SubmissionTimeLimit'])) {
-            $submissionTimeLimit = new QuizSpecialAccessSubmissionTimeLimit(
-                $decodedResponse['SubmissionTimeLimit']['IsEnforced'],
-                $decodedResponse['SubmissionTimeLimit']['TimeLimitValue'],
+    public function getQuizSpecialAccessRules(int $orgUnitId, int $quizId): Collection
+    {
+        $method = 'GET';
+        $path = sprintf('/d2l/api/le/%s/%d/quizzes/%d/specialaccess/', $this->apiLeVersion, $orgUnitId, $quizId);
+
+        $query = [];
+        $quizSpecialAccessUserRules = new Collection();
+
+        while (true) {
+            $response = $this->httpClient->request(
+                $method,
+                $path,
+                [
+                    'query' => array_merge(
+                        $this->authenticatedUriFactory->getQueryParametersAsArray($method, $path),
+                        $query,
+                    ),
+                ],
             );
+
+            try {
+                $body = $response->getContent();
+            } catch (ExceptionInterface $exception) {
+                throw ApiException::fromSymfonyHttpException($exception);
+            }
+
+            $decodedResponse = json_decode($body, true);
+
+            foreach ($decodedResponse['Objects'] as $item) {
+                $quizSpecialAccessUserRules->add(
+                    new QuizSpecialAccessUserRule(
+                        $item['UserId'],
+                        $this->getQuizSpecialAccessRuleDtoFromArray($item['SpecialAccess']),
+                    ),
+                );
+            }
+
+            if (null === $decodedResponse['Next']) {
+                break;
+            }
+
+            // Next is a self-contained API URL that only needs signing, so its whole query is reused on the same path.
+            $nextQueryString = parse_url($decodedResponse['Next'], PHP_URL_QUERY);
+
+            if (!is_string($nextQueryString) || '' === $nextQueryString) {
+                throw new ApiException(sprintf('Invalid API response received. The next page URL "%s" has no query string', $decodedResponse['Next']));
+            }
+
+            parse_str($nextQueryString, $nextQuery);
+
+            if ($nextQuery === $query) {
+                throw new ApiException(sprintf('Invalid API response received. The next page URL "%s" points at the page that was just fetched', $decodedResponse['Next']));
+            }
+
+            $query = $nextQuery;
         }
 
-        $attemptsAllowed = null;
-
-        if (isset($decodedResponse['AttemptsAllowed'])) {
-            $attemptsAllowed = new QuizSpecialAccessAttemptsAllowed(
-                $decodedResponse['AttemptsAllowed']['IsUnlimited'],
-                $decodedResponse['AttemptsAllowed']['NumberOfAttemptsAllowed'],
-            );
-        }
-
-        return new QuizSpecialAccessRule(
-            null !== $decodedResponse['StartDate'] ? CarbonImmutable::createFromFormat(ClientInterface::D2L_DATETIME_FORMAT, $decodedResponse['StartDate']) : null,
-            null !== $decodedResponse['EndDate'] ? CarbonImmutable::createFromFormat(ClientInterface::D2L_DATETIME_FORMAT, $decodedResponse['EndDate']) : null,
-            null !== $decodedResponse['DueDate'] ? CarbonImmutable::createFromFormat(ClientInterface::D2L_DATETIME_FORMAT, $decodedResponse['DueDate']) : null,
-            $submissionTimeLimit,
-            $attemptsAllowed,
-        );
+        return $quizSpecialAccessUserRules;
     }
 
     public function updateQuizSpecialAccessRule(int $orgUnitId, int $quizId, int $userId, QuizSpecialAccessRule $quizSpecialAccess): void
@@ -1489,6 +1526,35 @@ final class SymfonyHttpClient implements ClientInterface
             $user['ProfileBadgeUrl'] ?? null,
             $user['ProfileIdentifier'] ?? null,
             $user['UserName'] ?? null,
+        );
+    }
+
+    private function getQuizSpecialAccessRuleDtoFromArray(array $specialAccess): QuizSpecialAccessRule
+    {
+        $submissionTimeLimit = null;
+
+        if (isset($specialAccess['SubmissionTimeLimit'])) {
+            $submissionTimeLimit = new QuizSpecialAccessSubmissionTimeLimit(
+                $specialAccess['SubmissionTimeLimit']['IsEnforced'],
+                $specialAccess['SubmissionTimeLimit']['TimeLimitValue'],
+            );
+        }
+
+        $attemptsAllowed = null;
+
+        if (isset($specialAccess['AttemptsAllowed'])) {
+            $attemptsAllowed = new QuizSpecialAccessAttemptsAllowed(
+                $specialAccess['AttemptsAllowed']['IsUnlimited'],
+                $specialAccess['AttemptsAllowed']['NumberOfAttemptsAllowed'],
+            );
+        }
+
+        return new QuizSpecialAccessRule(
+            null !== $specialAccess['StartDate'] ? CarbonImmutable::createFromFormat(ClientInterface::D2L_DATETIME_FORMAT, $specialAccess['StartDate']) : null,
+            null !== $specialAccess['EndDate'] ? CarbonImmutable::createFromFormat(ClientInterface::D2L_DATETIME_FORMAT, $specialAccess['EndDate']) : null,
+            null !== $specialAccess['DueDate'] ? CarbonImmutable::createFromFormat(ClientInterface::D2L_DATETIME_FORMAT, $specialAccess['DueDate']) : null,
+            $submissionTimeLimit,
+            $attemptsAllowed,
         );
     }
 

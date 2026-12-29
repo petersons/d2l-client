@@ -1,0 +1,47 @@
+{
+  "Objects": [
+    {
+      "UserId": 8643,
+      "SpecialAccess": {
+        "StartDate": null,
+        "EndDate": null,
+        "DueDate": null,
+        "SubmissionTimeLimit": {
+          "IsEnforced": false,
+          "TimeLimitValue": 0
+        },
+        "AttemptsAllowed": null
+      }
+    },
+    {
+      "UserId": 8645,
+      "SpecialAccess": {
+        "StartDate": null,
+        "EndDate": "2027-01-31T23:59:00.000Z",
+        "DueDate": null,
+        "SubmissionTimeLimit": null,
+        "AttemptsAllowed": {
+          "IsUnlimited": true,
+          "NumberOfAttemptsAllowed": null
+        }
+      }
+    },
+    {
+      "UserId": 9764,
+      "SpecialAccess": {
+        "StartDate": "2027-01-04T14:00:00.000Z",
+        "EndDate": "2027-02-28T23:59:00.000Z",
+        "DueDate": "2027-02-14T23:59:00.000Z",
+        "SubmissionTimeLimit": {
+          "IsEnforced": true,
+          "TimeLimitValue": 45
+        },
+        "AttemptsAllowed": {
+          "IsUnlimited": false,
+          "NumberOfAttemptsAllowed": 3
+        }
+      }
+    }
+  ],
+  "Next": null
+}
