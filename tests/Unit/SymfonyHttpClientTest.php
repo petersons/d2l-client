@@ -34,6 +34,8 @@ use Petersons\D2L\DTO\User\UpdateUser;
 use Petersons\D2L\DTO\User\UserAttribute;
 use Petersons\D2L\DTO\User\UserAttributes;
 use Petersons\D2L\Enum\ContentCompletions\CompletionType;
+use Petersons\D2L\Enum\ContentObject\ActivityType;
+use Petersons\D2L\Enum\ContentObject\TopicType;
 use Petersons\D2L\Enum\Grade\GradeType;
 use Petersons\D2L\Enum\RichTextInputType;
 use Petersons\D2L\Exceptions\ApiException;
@@ -3775,6 +3777,70 @@ final class SymfonyHttpClientTest extends TestCase
         $this->assertNull($contentObjects[2]->getToolItemId());
         $this->assertNull($contentObjects[2]->getGradeItemId());
         $this->assertSame('2021-12-23 15:46:21', $contentObjects[2]->getLastModifiedDate()->format('Y-m-d H:i:s'));
+    }
+
+    public function testGetModuleStructureForAnOrganizationUnitWithALearningObjectRepositoryTopic(): void
+    {
+        $this->freezeTime();
+
+        $moduleStructureListJsonResponse = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'module_structure_list_with_lor_topic_record.json');
+        $callback = function (string $method, string $url, array $options) use ($moduleStructureListJsonResponse): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501498/content/modules/55057/structure/?x_a=baz&x_b=foo&x_c=xmhdoKfDidjZ05Zur1pwuI7KOfBNeQnhnj0EWPa0-bk&x_d=g-o1cE65IiD6h1l_bynvuvtOgzJTgytpB4B7kTVWbsg&x_t=1615390200' === $url) {
+                return new MockResponse($moduleStructureListJsonResponse);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        /** @var Topic[] $contentObjects */
+        $contentObjects = $client->getModuleStructureForAnOrganizationUnit(501498, 55057);
+
+        $this->assertCount(8, $contentObjects);
+
+        foreach ($contentObjects as $contentObject) {
+            $this->assertInstanceOf(Topic::class, $contentObject);
+        }
+
+        $this->assertSame(55059, $contentObjects[0]->getId());
+        $this->assertSame('LOR 1 test page', $contentObjects[0]->getTitle());
+        $this->assertSame(TopicType::LINK, $contentObjects[0]->getTopicType()->getType());
+        $this->assertSame(ActivityType::LOR, $contentObjects[0]->getActivityType()->getType());
+        $this->assertSame('https://petersonstest.brightspace.com/d2l/lor/viewer/view.d2l?ou=501498&loIdentId=22', $contentObjects[0]->getUrl());
+    }
+
+    public function testGetModuleStructureForAnOrganizationUnitWithAContentServiceScormTopic(): void
+    {
+        $this->freezeTime();
+
+        $moduleStructureListJsonResponse = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'module_structure_list_with_scorm_topic_record.json');
+        $callback = function (string $method, string $url, array $options) use ($moduleStructureListJsonResponse): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501492/content/modules/40388/structure/?x_a=baz&x_b=foo&x_c=ZJ86I4u8bNd1aFbThhRmpyLRuaB_0vx40EIUBE78S_Y&x_d=jgn2mA4PCnQu0L1ZLulEBFglep3S4N10w4EOEG2atl8&x_t=1615390200' === $url) {
+                return new MockResponse($moduleStructureListJsonResponse);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        /** @var Topic[] $contentObjects */
+        $contentObjects = $client->getModuleStructureForAnOrganizationUnit(501492, 40388);
+
+        $this->assertCount(1, $contentObjects);
+
+        $this->assertInstanceOf(Topic::class, $contentObjects[0]);
+        $this->assertSame(40389, $contentObjects[0]->getId());
+        $this->assertSame(TopicType::CONTENT_SERVICE_SCORM, $contentObjects[0]->getTopicType()->getType());
+        $this->assertSame(ActivityType::SCORM, $contentObjects[0]->getActivityType()->getType());
+        $this->assertSame('d2l:brightspace:content:us-east-1:396c7ae3-8ec5-463b-933a-71d3fb1b5790:scorm:89bee4a8-b21e-4c58-94d6-ea9168d60fb0/latest', $contentObjects[0]->getUrl());
+        $this->assertNull($contentObjects[0]->getToolId());
+        $this->assertNull($contentObjects[0]->getToolItemId());
     }
 
     public function testGetModuleStructureForAnOrganizationUnitWhenD2LReturnsForbiddenResponse(): void

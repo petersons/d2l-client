@@ -17,6 +17,8 @@ final class TopicType
     public const SCORM_2004_ROOT = 6;
     public const SCORM_1_2 = 7;
     public const SCORM_1_2_ROOT = 8;
+    // Not documented by D2L. The API returns it for content service SCORM topics, whose ActivityType is ActivityType::SCORM.
+    public const CONTENT_SERVICE_SCORM = 11;
 
     public static function make(int $type): self
     {
@@ -27,6 +29,7 @@ final class TopicType
             self::SCORM_2004_ROOT => new self(self::SCORM_2004_ROOT),
             self::SCORM_1_2 => new self(self::SCORM_1_2),
             self::SCORM_1_2_ROOT => new self(self::SCORM_1_2_ROOT),
+            self::CONTENT_SERVICE_SCORM => new self(self::CONTENT_SERVICE_SCORM),
             default => throw new InvalidArgumentException(sprintf('Unknown topic type %d', $type)),
         };
     }
