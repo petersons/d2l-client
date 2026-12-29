@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 use Petersons\D2L\DTO\BrightspaceDataSet\BrightspaceDataSetReportInfo;
 use Petersons\D2L\DTO\BrightspaceDataSet\DataSetReportInfo;
 use Petersons\D2L\DTO\BrightspaceDataSet\PagedBrightspaceDataSetReportInfo;
+use Petersons\D2L\DTO\ContentCompletions\ContentTopicCompletion;
 use Petersons\D2L\DTO\ContentCompletions\ContentTopicCompletionUpdate;
 use Petersons\D2L\DTO\ContentObject\ContentObject;
 use Petersons\D2L\DTO\ContentObject\Module;
@@ -269,6 +270,13 @@ interface ClientInterface
      * @throws ApiException
      */
     public function updateContentTopicCompletion(ContentTopicCompletionUpdate $updateContentTopicCompletion, int $orgUnitId, int $topicId, int $userId): void;
+
+    /**
+     * Retrieve a user's completion of a content topic.
+     * @link https://docs.valence.desire2learn.com/res/content.html#get--d2l-api-le-(version)-(orgUnitId)-content-topics-(topicId)-completions-users-(userId)
+     * @throws ApiException
+     */
+    public function getContentTopicCompletion(int $orgUnitId, int $topicId, int $userId): ContentTopicCompletion;
 
     /**
      * Retrieve all the sections for a provided org unit.

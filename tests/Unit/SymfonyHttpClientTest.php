@@ -33,6 +33,7 @@ use Petersons\D2L\DTO\User\CreateUser;
 use Petersons\D2L\DTO\User\UpdateUser;
 use Petersons\D2L\DTO\User\UserAttribute;
 use Petersons\D2L\DTO\User\UserAttributes;
+use Petersons\D2L\Enum\ContentCompletions\CompletionType;
 use Petersons\D2L\Enum\Grade\GradeType;
 use Petersons\D2L\Enum\RichTextInputType;
 use Petersons\D2L\Exceptions\ApiException;
@@ -3866,6 +3867,194 @@ final class SymfonyHttpClientTest extends TestCase
         );
 
         $client->updateContentTopicCompletion($contentTopicCompletionUpdate, 1, 2, 3);
+    }
+
+    public function testGetContentTopicCompletion(): void
+    {
+        $this->freezeTime();
+
+        $contentTopicCompletionJsonResponse = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'content_topic_completion_completed_response.json');
+        $callback = function (string $method, string $url, array $options) use ($contentTopicCompletionJsonResponse): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/content/topics/35185/completions/users/9764?x_a=baz&x_b=foo&x_c=m2uVkm47x55zIpmpPZCyZjTU53oPiLQH4DXNV_0I0qI&x_d=Lw1cxO7HslbzWP9lTSbHLgyDso_O-thAY3FreLfrdBw&x_t=1615390200' === $url) {
+                return new MockResponse($contentTopicCompletionJsonResponse);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $contentTopicCompletion = $client->getContentTopicCompletion(501373, 35185, 9764);
+
+        $this->assertSame(9764, $contentTopicCompletion->userId);
+        $this->assertSame(501373, $contentTopicCompletion->orgUnitId);
+        $this->assertSame(35185, $contentTopicCompletion->topicId);
+        $this->assertSame(CompletionType::Auto, $contentTopicCompletion->completionType);
+        $this->assertSame('2026-12-29T14:11:07.000Z', $contentTopicCompletion->completionDate->format(ClientInterface::D2L_DATETIME_FORMAT));
+    }
+
+    public function testGetContentTopicCompletionOfANotCompletedTopic(): void
+    {
+        $this->freezeTime();
+
+        $contentTopicCompletionJsonResponse = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'content_topic_completion_not_completed_response.json');
+        $callback = function (string $method, string $url, array $options) use ($contentTopicCompletionJsonResponse): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/content/topics/35185/completions/users/9764?x_a=baz&x_b=foo&x_c=m2uVkm47x55zIpmpPZCyZjTU53oPiLQH4DXNV_0I0qI&x_d=Lw1cxO7HslbzWP9lTSbHLgyDso_O-thAY3FreLfrdBw&x_t=1615390200' === $url) {
+                return new MockResponse($contentTopicCompletionJsonResponse);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $contentTopicCompletion = $client->getContentTopicCompletion(501373, 35185, 9764);
+
+        $this->assertSame(9764, $contentTopicCompletion->userId);
+        $this->assertSame(501373, $contentTopicCompletion->orgUnitId);
+        $this->assertSame(35185, $contentTopicCompletion->topicId);
+        $this->assertSame(CompletionType::Auto, $contentTopicCompletion->completionType);
+        $this->assertNull($contentTopicCompletion->completionDate);
+    }
+
+    public function testGetContentTopicCompletionOfAManuallyCompletedTopic(): void
+    {
+        $this->freezeTime();
+
+        // A topic the user marks as complete themselves has completion type Manual.
+        $callback = function (string $method, string $url, array $options): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/content/topics/35185/completions/users/9764?x_a=baz&x_b=foo&x_c=m2uVkm47x55zIpmpPZCyZjTU53oPiLQH4DXNV_0I0qI&x_d=Lw1cxO7HslbzWP9lTSbHLgyDso_O-thAY3FreLfrdBw&x_t=1615390200' === $url) {
+                return new MockResponse(json_encode([
+                    'UserId' => 9764,
+                    'OrgUnitId' => 501373,
+                    'TopicId' => 35185,
+                    'CompletionType' => 1,
+                    'CompletionDate' => null,
+                ], JSON_THROW_ON_ERROR));
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $contentTopicCompletion = $client->getContentTopicCompletion(501373, 35185, 9764);
+
+        $this->assertSame(CompletionType::Manual, $contentTopicCompletion->completionType);
+        $this->assertNull($contentTopicCompletion->completionDate);
+    }
+
+    public function testGetContentTopicCompletionOfAnExemptTopic(): void
+    {
+        $this->freezeTime();
+
+        // Exempt, or optional, topics always have completion type None.
+        $callback = function (string $method, string $url, array $options): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/content/topics/35185/completions/users/9764?x_a=baz&x_b=foo&x_c=m2uVkm47x55zIpmpPZCyZjTU53oPiLQH4DXNV_0I0qI&x_d=Lw1cxO7HslbzWP9lTSbHLgyDso_O-thAY3FreLfrdBw&x_t=1615390200' === $url) {
+                return new MockResponse(json_encode([
+                    'UserId' => 9764,
+                    'OrgUnitId' => 501373,
+                    'TopicId' => 35185,
+                    'CompletionType' => 3,
+                    'CompletionDate' => null,
+                ], JSON_THROW_ON_ERROR));
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $contentTopicCompletion = $client->getContentTopicCompletion(501373, 35185, 9764);
+
+        $this->assertSame(CompletionType::None, $contentTopicCompletion->completionType);
+        $this->assertNull($contentTopicCompletion->completionDate);
+    }
+
+    public function testGetContentTopicCompletionWhenD2LReturnsNotFoundResponse(): void
+    {
+        $this->freezeTime();
+
+        $callback = function (string $method, string $url, array $options): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/99999999/content/topics/35185/completions/users/9764?x_a=baz&x_b=foo&x_c=vNha70beCLdwMwqQTegw2GDOZHryUYNGMQ3QdLKf9GU&x_d=O_aI5xKOWV7JQ-riNDRlIvbC8XrLd3NYjx1dQTwMDjM&x_t=1615390200' === $url) {
+                return new MockResponse('', ['http_code' => 404]);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $this->expectExceptionObject(
+            new ApiException(
+                'HTTP 404 returned for "https://petersonstest.brightspace.com/d2l/api/le/1.53/99999999/content/topics/35185/completions/users/9764?x_a=baz&x_b=foo&x_c=vNha70beCLdwMwqQTegw2GDOZHryUYNGMQ3QdLKf9GU&x_d=O_aI5xKOWV7JQ-riNDRlIvbC8XrLd3NYjx1dQTwMDjM&x_t=1615390200".',
+                404,
+            ),
+        );
+
+        $client->getContentTopicCompletion(99999999, 35185, 9764);
+    }
+
+    public function testGetContentTopicCompletionWhenD2LReturnsForbiddenResponse(): void
+    {
+        $this->freezeTime();
+
+        $callback = function (string $method, string $url, array $options): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/content/topics/35185/completions/users/99999999?x_a=baz&x_b=foo&x_c=_WNk2PanqGDZSKdaeum8ABQ8o5QqZpXR32e2N0PoNtk&x_d=E75p5SvsDBYxMr0y3Vq0zkUoduwD_nDHiIQF5b0-IIE&x_t=1615390200' === $url) {
+                return new MockResponse('{"type":"http://docs.valence.desire2learn.com/res/apiprop.html#not-authorized","title":"Not Authorized","status":403,"detail":"Not authorized."}', ['http_code' => 403]);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $this->expectExceptionObject(
+            new ApiException(
+                'HTTP 403 returned for "https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/content/topics/35185/completions/users/99999999?x_a=baz&x_b=foo&x_c=_WNk2PanqGDZSKdaeum8ABQ8o5QqZpXR32e2N0PoNtk&x_d=E75p5SvsDBYxMr0y3Vq0zkUoduwD_nDHiIQF5b0-IIE&x_t=1615390200".',
+                403,
+            ),
+        );
+
+        $client->getContentTopicCompletion(501373, 35185, 99999999);
+    }
+
+    public function testGetContentTopicCompletionWhenD2LReturnsBadRequestResponse(): void
+    {
+        $this->freezeTime();
+
+        $callback = function (string $method, string $url, array $options): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/content/topics/99999999/completions/users/9764?x_a=baz&x_b=foo&x_c=ow8yHztqnUvQq2L8cGE9PxIlnJw6uP-ocRfO-DKL1do&x_d=yhsAqrKnTSxHLmuaxCzF7p22G8jGJCg7NQrSMFqgdyQ&x_t=1615390200' === $url) {
+                return new MockResponse('{"type":"http://docs.valence.desire2learn.com/res/apiprop.html#validation-error","title":"Validation Error","status":400,"detail":"Bad request.","problems":["Bad request."]}', ['http_code' => 400]);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $this->expectExceptionObject(
+            new ApiException(
+                'HTTP 400 returned for "https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/content/topics/99999999/completions/users/9764?x_a=baz&x_b=foo&x_c=ow8yHztqnUvQq2L8cGE9PxIlnJw6uP-ocRfO-DKL1do&x_d=yhsAqrKnTSxHLmuaxCzF7p22G8jGJCg7NQrSMFqgdyQ&x_t=1615390200".',
+                400,
+            ),
+        );
+
+        $client->getContentTopicCompletion(501373, 99999999, 9764);
     }
 
     public function testGetSectionsForOrganizationUnit(): void
