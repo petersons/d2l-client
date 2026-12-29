@@ -1,0 +1,23 @@
+{
+  "MaxPoints": 20.000000000,
+  "CanExceedMaxPoints": false,
+  "IsBonus": false,
+  "ExcludeFromFinalGradeCalculation": true,
+  "GradeSchemeId": null,
+  "GradeSchemeUrl": "/d2l/api/le/1.82/501373/grades/schemes/0",
+  "Id": 12646,
+  "Name": "Diagnostic Test - Section 4 - Paragraph Comprehension",
+  "ShortName": "OASC-DTS4-PC",
+  "GradeType": "Numeric",
+  "CategoryId": 12641,
+  "Description": {
+    "Text": "",
+    "Html": ""
+  },
+  "Weight": 10.000000000,
+  "AssociatedTool": {
+    "ToolId": 51000,
+    "ToolItemId": 11737
+  },
+  "IsHidden": false
+}

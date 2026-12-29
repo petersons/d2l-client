@@ -32,6 +32,7 @@ use Petersons\D2L\DTO\User\CreateUser;
 use Petersons\D2L\DTO\User\UpdateUser;
 use Petersons\D2L\DTO\User\UserAttribute;
 use Petersons\D2L\DTO\User\UserAttributes;
+use Petersons\D2L\Enum\Grade\GradeType;
 use Petersons\D2L\Enum\RichTextInputType;
 use Petersons\D2L\Exceptions\ApiException;
 use Petersons\D2L\SymfonyHttpClient;
@@ -2996,6 +2997,267 @@ final class SymfonyHttpClientTest extends TestCase
         $this->assertNull($gradeValue->weightedDenominator);
     }
 
+    public function testGetGradeObject(): void
+    {
+        $this->freezeTime();
+
+        $gradeObjectJsonResponse = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'grade_object_response.json');
+        $callback = function (string $method, string $url, array $options) use ($gradeObjectJsonResponse): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/grades/12646?x_a=baz&x_b=foo&x_c=dEn4C-YOtSwoxP_4H0C43MkaxF5cGHsn0OJH1T4tZcI&x_d=FV_Mb-G45zy0I07QK8PVXA8R3sDtQf6ZarHzTv1Yj-4&x_t=1615390200' === $url) {
+                return new MockResponse($gradeObjectJsonResponse);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $gradeObject = $client->getGradeObject(501373, 12646);
+
+        $this->assertSame(12646, $gradeObject->getId());
+        $this->assertSame('Diagnostic Test - Section 4 - Paragraph Comprehension', $gradeObject->getName());
+        $this->assertSame('OASC-DTS4-PC', $gradeObject->getShortName());
+        $this->assertSame(GradeType::Numeric, $gradeObject->getGradeType());
+        $this->assertSame(12641, $gradeObject->getCategoryId());
+        $this->assertSame('', $gradeObject->getDescription()->getText());
+        $this->assertSame('', $gradeObject->getDescription()->getHtml());
+        $this->assertSame(10.0, $gradeObject->getWeight());
+        $this->assertSame(51000, $gradeObject->getAssociatedTool()?->getToolId());
+        $this->assertSame(11737, $gradeObject->getAssociatedTool()?->getToolItemId());
+        $this->assertFalse($gradeObject->isHidden());
+        $this->assertSame(20.0, $gradeObject->getMaxPoints());
+        $this->assertFalse($gradeObject->canExceedMaxPoints());
+        $this->assertFalse($gradeObject->isBonus());
+        $this->assertTrue($gradeObject->excludeFromFinalGradeCalculation());
+        $this->assertNull($gradeObject->getGradeSchemeId());
+        $this->assertSame('/d2l/api/le/1.82/501373/grades/schemes/0', $gradeObject->getGradeSchemeUrl());
+        $this->assertSame(
+            [
+                'Id' => 12646,
+                'Name' => 'Diagnostic Test - Section 4 - Paragraph Comprehension',
+                'ShortName' => 'OASC-DTS4-PC',
+                'GradeType' => 'Numeric',
+                'CategoryId' => 12641,
+                'Description' => [
+                    'Text' => '',
+                    'Html' => '',
+                ],
+                'Weight' => 10.0,
+                'AssociatedTool' => [
+                    'ToolId' => 51000,
+                    'ToolItemId' => 11737,
+                ],
+                'IsHidden' => false,
+                'MaxPoints' => 20.0,
+                'CanExceedMaxPoints' => false,
+                'IsBonus' => false,
+                'ExcludeFromFinalGradeCalculation' => true,
+                'GradeSchemeId' => null,
+                'GradeSchemeUrl' => '/d2l/api/le/1.82/501373/grades/schemes/0',
+            ],
+            $gradeObject->toArray(),
+        );
+    }
+
+    public function testGetGradeObjectWithoutAnAssociatedToolOrGradeCategory(): void
+    {
+        $this->freezeTime();
+
+        $gradeObjectJsonResponse = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'grade_object_without_associated_tool_or_grade_category_response.json');
+        $callback = function (string $method, string $url, array $options) use ($gradeObjectJsonResponse): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/7433/grades/1819?x_a=baz&x_b=foo&x_c=HHix3RctK-KibjUQLGuAkRcF1sMT_vgXQb4Omxfpe4E&x_d=FvXLP3hUTnkVW2ac55XjThyJAaMp_KaYKNZ3X54se80&x_t=1615390200' === $url) {
+                return new MockResponse($gradeObjectJsonResponse);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $gradeObject = $client->getGradeObject(7433, 1819);
+
+        $this->assertSame(1819, $gradeObject->getId());
+        $this->assertSame('Practice Test 1', $gradeObject->getName());
+        $this->assertSame(0, $gradeObject->getCategoryId());
+        $this->assertNull($gradeObject->getAssociatedTool());
+        $this->assertSame(100.0, $gradeObject->getMaxPoints());
+        $this->assertNull($gradeObject->toArray()['AssociatedTool']);
+    }
+
+    public function testGetGradeObjectWithAGradeScheme(): void
+    {
+        $this->freezeTime();
+
+        $gradeObjectJsonResponse = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'grade_object_with_grade_scheme_response.json');
+        $callback = function (string $method, string $url, array $options) use ($gradeObjectJsonResponse): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/7340/grades/134?x_a=baz&x_b=foo&x_c=WuTN2kOPsImbFwqkMKwiDhV_lgfzM5B1omfejnYMbFI&x_d=alIwC5bafEvGaIOo0sl8eMZdV6vo6uy9UCsGRL5u0DY&x_t=1615390200' === $url) {
+                return new MockResponse($gradeObjectJsonResponse);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $gradeObject = $client->getGradeObject(7340, 134);
+
+        $this->assertSame(134, $gradeObject->getId());
+        $this->assertSame('Default Assessment', $gradeObject->getName());
+        $this->assertSame('', $gradeObject->getShortName());
+        $this->assertSame(0, $gradeObject->getGradeSchemeId());
+        $this->assertSame('/d2l/api/le/1.82/7340/grades/schemes/0', $gradeObject->getGradeSchemeUrl());
+        $this->assertSame(23.0, $gradeObject->getMaxPoints());
+        $this->assertFalse($gradeObject->excludeFromFinalGradeCalculation());
+    }
+
+    public function testGetGradeObjectOfAPassFailGradeObject(): void
+    {
+        $this->freezeTime();
+
+        $gradeObjectJsonResponse = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'grade_object_pass_fail_response.json');
+        $callback = function (string $method, string $url, array $options) use ($gradeObjectJsonResponse): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/grades/17922?x_a=baz&x_b=foo&x_c=z5Jmh-DcBKEQLe431vWT-ZNawdofgzkEsAi6ZZr037s&x_d=Yfp3sGDPAzT7Jifo-Pe0R3O-Di7eJOsWiDkbBv0401Y&x_t=1615390200' === $url) {
+                return new MockResponse($gradeObjectJsonResponse);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $gradeObject = $client->getGradeObject(501373, 17922);
+
+        // Only Numeric grade objects have CanExceedMaxPoints.
+        $this->assertSame(GradeType::PassFail, $gradeObject->getGradeType());
+        $this->assertSame(17922, $gradeObject->getId());
+        $this->assertSame('Temporary API test PassFail', $gradeObject->getName());
+        $this->assertTrue($gradeObject->isHidden());
+        $this->assertSame(10.0, $gradeObject->getMaxPoints());
+        $this->assertNull($gradeObject->canExceedMaxPoints());
+        $this->assertFalse($gradeObject->isBonus());
+        $this->assertTrue($gradeObject->excludeFromFinalGradeCalculation());
+        $this->assertSame(26, $gradeObject->getGradeSchemeId());
+        $this->assertSame('/d2l/api/le/1.82/501373/grades/schemes/26', $gradeObject->getGradeSchemeUrl());
+    }
+
+    public function testGetGradeObjectOfASelectBoxGradeObject(): void
+    {
+        $this->freezeTime();
+
+        $gradeObjectJsonResponse = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'grade_object_select_box_response.json');
+        $callback = function (string $method, string $url, array $options) use ($gradeObjectJsonResponse): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/grades/17923?x_a=baz&x_b=foo&x_c=XHDnZ8ojoYyXSi1MhzDkENFrX5GYU3VYaICmAjlO9tQ&x_d=ifW9r06ox_fh8GLaJvUWTEYbjLQ8YbkWpIp437pHzuA&x_t=1615390200' === $url) {
+                return new MockResponse($gradeObjectJsonResponse);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $gradeObject = $client->getGradeObject(501373, 17923);
+
+        $this->assertSame(GradeType::SelectBox, $gradeObject->getGradeType());
+        $this->assertSame(17923, $gradeObject->getId());
+        $this->assertSame('Temporary API test SelectBox', $gradeObject->getName());
+        $this->assertTrue($gradeObject->isHidden());
+        $this->assertSame(10.0, $gradeObject->getMaxPoints());
+        $this->assertNull($gradeObject->canExceedMaxPoints());
+        $this->assertFalse($gradeObject->isBonus());
+        $this->assertTrue($gradeObject->excludeFromFinalGradeCalculation());
+        $this->assertSame(25, $gradeObject->getGradeSchemeId());
+        $this->assertSame('/d2l/api/le/1.82/501373/grades/schemes/25', $gradeObject->getGradeSchemeUrl());
+    }
+
+    public function testGetGradeObjectOfATextGradeObjectHasNoPoints(): void
+    {
+        $this->freezeTime();
+
+        $gradeObjectJsonResponse = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . 'grade_object_text_response.json');
+        $callback = function (string $method, string $url, array $options) use ($gradeObjectJsonResponse): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/grades/17924?x_a=baz&x_b=foo&x_c=f1LM9OEt3KfZ-xjkfzCkLQN0WxL7UXtphFF6dFW-G84&x_d=CHFJWgLS8nxC0C_-E3HlxJ25hw-Z3vnK1obIZCmdpBE&x_t=1615390200' === $url) {
+                return new MockResponse($gradeObjectJsonResponse);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $gradeObject = $client->getGradeObject(501373, 17924);
+
+        // Text grade objects are not computable, so D2L sends only the properties every grade type has.
+        $this->assertSame(GradeType::Text, $gradeObject->getGradeType());
+        $this->assertSame(17924, $gradeObject->getId());
+        $this->assertSame('Temporary API test Text', $gradeObject->getName());
+        $this->assertSame('TMP-TX', $gradeObject->getShortName());
+        $this->assertSame(0, $gradeObject->getCategoryId());
+        $this->assertSame(10.0, $gradeObject->getWeight());
+        $this->assertNull($gradeObject->getAssociatedTool());
+        $this->assertTrue($gradeObject->isHidden());
+        $this->assertSame(
+            [
+                'Id' => 17924,
+                'Name' => 'Temporary API test Text',
+                'ShortName' => 'TMP-TX',
+                'GradeType' => 'Text',
+                'CategoryId' => 0,
+                'Description' => [
+                    'Text' => '',
+                    'Html' => '',
+                ],
+                'Weight' => 10.0,
+                'AssociatedTool' => null,
+                'IsHidden' => true,
+                'MaxPoints' => null,
+                'CanExceedMaxPoints' => null,
+                'IsBonus' => null,
+                'ExcludeFromFinalGradeCalculation' => null,
+                'GradeSchemeId' => null,
+                'GradeSchemeUrl' => null,
+            ],
+            $gradeObject->toArray(),
+        );
+    }
+
+    public function testGetGradeObjectWhenD2LReturnsNotFoundResponse(): void
+    {
+        $this->freezeTime();
+
+        $callback = function (string $method, string $url, array $options): MockResponse {
+            if ('GET' === $method && 'https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/grades/99999999?x_a=baz&x_b=foo&x_c=fbRXLp6mYQMOrmC0MbQExf9RHmHN2TuC6YCM9lvxO8A&x_d=CAiswz0M4UX__FbwAbYlZ8yTKfxF_PgLmPZGfD5lb9A&x_t=1615390200' === $url) {
+                return new MockResponse('Not Found', ['http_code' => 404]);
+            }
+
+            $this->fail('This should not have happened.');
+        };
+
+        $mockClient = new MockHttpClient($callback);
+
+        $client = $this->getClient($mockClient);
+
+        $this->expectExceptionObject(
+            new ApiException(
+                'HTTP 404 returned for "https://petersonstest.brightspace.com/d2l/api/le/1.53/501373/grades/99999999?x_a=baz&x_b=foo&x_c=fbRXLp6mYQMOrmC0MbQExf9RHmHN2TuC6YCM9lvxO8A&x_d=CAiswz0M4UX__FbwAbYlZ8yTKfxF_PgLmPZGfD5lb9A&x_t=1615390200".',
+                404,
+            ),
+        );
+
+        $client->getGradeObject(501373, 99999999);
+    }
+
     public function testGetOrganizationInfo(): void
     {
         $this->freezeTime();
@@ -3134,6 +3396,39 @@ final class SymfonyHttpClientTest extends TestCase
         $this->assertSame(0, $gradeCategories[0]->getGradeObjectCategoryData()->getNumberOfLowestToDrop());
         $this->assertCount(2, $gradeCategories[0]->getGrades());
         $this->assertSame('Diagnostic Test - Arithmetic Reasoning', $gradeCategories[0]->getGrades()[0]->getName());
+        $this->assertSame(44372, $gradeCategories[0]->getGrades()[0]->getId());
+        $this->assertSame('HSMV-DTS2-AR', $gradeCategories[0]->getGrades()[0]->getShortName());
+        $this->assertSame(GradeType::Numeric, $gradeCategories[0]->getGrades()[0]->getGradeType());
+        $this->assertSame(44371, $gradeCategories[0]->getGrades()[0]->getCategoryId());
+        $this->assertSame(10.0, $gradeCategories[0]->getGrades()[0]->getMaxPoints());
+        $this->assertFalse($gradeCategories[0]->getGrades()[0]->canExceedMaxPoints());
+        $this->assertSame(41575, $gradeCategories[0]->getGrades()[0]->getAssociatedTool()?->getToolItemId());
+        $this->assertSame(
+            [
+                'Id' => 44372,
+                'Name' => 'Diagnostic Test - Arithmetic Reasoning',
+                'ShortName' => 'HSMV-DTS2-AR',
+                'GradeType' => 'Numeric',
+                'CategoryId' => 44371,
+                'Description' => [
+                    'Text' => '',
+                    'Html' => '',
+                ],
+                'Weight' => 10.0,
+                'AssociatedTool' => [
+                    'ToolId' => 51000,
+                    'ToolItemId' => 41575,
+                ],
+                'IsHidden' => false,
+                'MaxPoints' => 10.0,
+                'CanExceedMaxPoints' => false,
+                'IsBonus' => false,
+                'ExcludeFromFinalGradeCalculation' => true,
+                'GradeSchemeId' => null,
+                'GradeSchemeUrl' => '/d2l/api/le/1.53/513982/grades/schemes/0',
+            ],
+            $gradeCategories[0]->toArray()['Grades'][0],
+        );
         $this->assertSame('Diagnostic Test - Mathematics Knowledge', $gradeCategories[0]->getGrades()[1]->getName());
 
         $this->assertSame(44376, $gradeCategories[1]->getId());
