@@ -23,6 +23,7 @@ use Petersons\D2L\DTO\Enrollment\CreateSectionEnrollment;
 use Petersons\D2L\DTO\Enrollment\Enrollment;
 use Petersons\D2L\DTO\Enrollment\OrganizationUnitUser;
 use Petersons\D2L\DTO\Enrollment\RoleInfo;
+use Petersons\D2L\DTO\Grade\AssociatedTool;
 use Petersons\D2L\DTO\Grade\GradeObject;
 use Petersons\D2L\DTO\Grade\GradeObjectCategory;
 use Petersons\D2L\DTO\Grade\GradeObjectCategoryData;
@@ -81,6 +82,7 @@ use Petersons\D2L\Enum\ContentObject\Type;
 use Petersons\D2L\Enum\DataExport\ExportFilterType;
 use Petersons\D2L\Enum\DataExport\ExportJobStatus;
 use Petersons\D2L\Enum\Grade\GradeObjectType;
+use Petersons\D2L\Enum\Grade\GradeType;
 use Petersons\D2L\Enum\Quiz\EnumerationType;
 use Petersons\D2L\Enum\Quiz\EvaluationType;
 use Petersons\D2L\Enum\Quiz\LateSubmissionOption;
@@ -775,6 +777,30 @@ final class SymfonyHttpClient implements ClientInterface
         return $this->getGradeValueDtoFromGradeValueArrayResponse($decodedResponse);
     }
 
+    public function getGradeObject(int $orgUnitId, int $gradeObjectId): GradeObject
+    {
+        $method = 'GET';
+        $path = sprintf('/d2l/api/le/%s/%d/grades/%d', $this->apiLeVersion, $orgUnitId, $gradeObjectId);
+
+        $response = $this->httpClient->request(
+            $method,
+            $path,
+            [
+                'query' => $this->authenticatedUriFactory->getQueryParametersAsArray($method, $path),
+            ],
+        );
+
+        try {
+            $body = $response->getContent();
+        } catch (ExceptionInterface $exception) {
+            throw ApiException::fromSymfonyHttpException($exception);
+        }
+
+        $decodedResponse = json_decode($body, true);
+
+        return $this->getGradeObjectDtoFromGradeObjectArray($decodedResponse);
+    }
+
     public function getOrganizationInfo(): OrganizationInfo
     {
         $method = 'GET';
@@ -917,7 +943,7 @@ final class SymfonyHttpClient implements ClientInterface
 
         foreach ($decodedResponse as $item) {
             $grades = Collection::make($item['Grades'])->map(function (array $grade): GradeObject {
-                return new GradeObject($grade['Name']);
+                return $this->getGradeObjectDtoFromGradeObjectArray($grade);
             });
 
             $collection->add(
@@ -1489,6 +1515,37 @@ final class SymfonyHttpClient implements ClientInterface
             null !== $pointsDenominator ? (float) $pointsDenominator : null,
             null !== $weightedNumerator ? (float) $weightedNumerator : null,
             null !== $weightedDenominator ? (float) $weightedDenominator : null,
+        );
+    }
+
+    private function getGradeObjectDtoFromGradeObjectArray(array $gradeObject): GradeObject
+    {
+        $maxPoints = $gradeObject['MaxPoints'] ?? null;
+        $associatedTool = null;
+
+        if (null !== $gradeObject['AssociatedTool']) {
+            $associatedTool = new AssociatedTool(
+                $gradeObject['AssociatedTool']['ToolId'],
+                $gradeObject['AssociatedTool']['ToolItemId'],
+            );
+        }
+
+        return new GradeObject(
+            $gradeObject['Id'],
+            $gradeObject['Name'],
+            $gradeObject['ShortName'],
+            GradeType::from($gradeObject['GradeType']),
+            $gradeObject['CategoryId'],
+            new RichText($gradeObject['Description']['Text'], $gradeObject['Description']['Html']),
+            (float) $gradeObject['Weight'],
+            $associatedTool,
+            $gradeObject['IsHidden'],
+            null !== $maxPoints ? (float) $maxPoints : null,
+            $gradeObject['CanExceedMaxPoints'] ?? null,
+            $gradeObject['IsBonus'] ?? null,
+            $gradeObject['ExcludeFromFinalGradeCalculation'] ?? null,
+            $gradeObject['GradeSchemeId'] ?? null,
+            $gradeObject['GradeSchemeUrl'] ?? null,
         );
     }
 

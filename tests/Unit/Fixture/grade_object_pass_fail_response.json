@@ -1,0 +1,19 @@
+{
+  "MaxPoints": 10.000000000,
+  "IsBonus": false,
+  "ExcludeFromFinalGradeCalculation": true,
+  "GradeSchemeId": 26,
+  "GradeSchemeUrl": "/d2l/api/le/1.82/501373/grades/schemes/26",
+  "Id": 17922,
+  "Name": "Temporary API test PassFail",
+  "ShortName": "TMP-PF",
+  "GradeType": "PassFail",
+  "CategoryId": 0,
+  "Description": {
+    "Text": "",
+    "Html": ""
+  },
+  "Weight": 10.000000000,
+  "AssociatedTool": null,
+  "IsHidden": true
+}

@@ -1,0 +1,23 @@
+{
+  "MaxPoints": 23.000000000,
+  "CanExceedMaxPoints": false,
+  "IsBonus": false,
+  "ExcludeFromFinalGradeCalculation": false,
+  "GradeSchemeId": 0,
+  "GradeSchemeUrl": "/d2l/api/le/1.82/7340/grades/schemes/0",
+  "Id": 134,
+  "Name": "Default Assessment",
+  "ShortName": "",
+  "GradeType": "Numeric",
+  "CategoryId": 0,
+  "Description": {
+    "Text": "",
+    "Html": ""
+  },
+  "Weight": 10.000000000,
+  "AssociatedTool": {
+    "ToolId": 51000,
+    "ToolItemId": 109
+  },
+  "IsHidden": false
+}

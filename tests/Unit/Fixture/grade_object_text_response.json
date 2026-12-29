@@ -1,0 +1,14 @@
+{
+  "Id": 17924,
+  "Name": "Temporary API test Text",
+  "ShortName": "TMP-TX",
+  "GradeType": "Text",
+  "CategoryId": 0,
+  "Description": {
+    "Text": "",
+    "Html": ""
+  },
+  "Weight": 10.000000000,
+  "AssociatedTool": null,
+  "IsHidden": true
+}

@@ -1,0 +1,19 @@
+{
+  "MaxPoints": 10.000000000,
+  "IsBonus": false,
+  "ExcludeFromFinalGradeCalculation": true,
+  "GradeSchemeId": 25,
+  "GradeSchemeUrl": "/d2l/api/le/1.82/501373/grades/schemes/25",
+  "Id": 17923,
+  "Name": "Temporary API test SelectBox",
+  "ShortName": "TMP-SB",
+  "GradeType": "SelectBox",
+  "CategoryId": 0,
+  "Description": {
+    "Text": "",
+    "Html": ""
+  },
+  "Weight": 10.000000000,
+  "AssociatedTool": null,
+  "IsHidden": true
+}

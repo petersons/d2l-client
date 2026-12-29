@@ -18,6 +18,7 @@ use Petersons\D2L\DTO\Enrollment\CreateEnrollment;
 use Petersons\D2L\DTO\Enrollment\CreateSectionEnrollment;
 use Petersons\D2L\DTO\Enrollment\Enrollment;
 use Petersons\D2L\DTO\Enrollment\OrganizationUnitUser;
+use Petersons\D2L\DTO\Grade\GradeObject;
 use Petersons\D2L\DTO\Grade\GradeObjectCategory;
 use Petersons\D2L\DTO\Grade\GradeValue;
 use Petersons\D2L\DTO\Grade\IncomingGradeValue;
@@ -200,6 +201,13 @@ interface ClientInterface
      * @throws ApiException
      */
     public function getGradeValueForUser(int $orgUnitId, int $gradeObjectId, int $userId): GradeValue;
+
+    /**
+     * Retrieve a grade object for an org unit.
+     * @link https://docs.valence.desire2learn.com/res/grade.html#get--d2l-api-le-(version)-(orgUnitId)-grades-(gradeObjectId)
+     * @throws ApiException
+     */
+    public function getGradeObject(int $orgUnitId, int $gradeObjectId): GradeObject;
 
     /**
      * @link https://docs.valence.desire2learn.com/res/orgunit.html#get--d2l-api-lp-(version)-organization-info

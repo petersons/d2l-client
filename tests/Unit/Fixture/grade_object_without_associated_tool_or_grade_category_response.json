@@ -1,0 +1,20 @@
+{
+  "MaxPoints": 100.000000000,
+  "CanExceedMaxPoints": false,
+  "IsBonus": false,
+  "ExcludeFromFinalGradeCalculation": true,
+  "GradeSchemeId": null,
+  "GradeSchemeUrl": "/d2l/api/le/1.82/7433/grades/schemes/0",
+  "Id": 1819,
+  "Name": "Practice Test 1",
+  "ShortName": "DSST-CJ-PT1",
+  "GradeType": "Numeric",
+  "CategoryId": 0,
+  "Description": {
+    "Text": "",
+    "Html": ""
+  },
+  "Weight": 10.000000000,
+  "AssociatedTool": null,
+  "IsHidden": false
+}
